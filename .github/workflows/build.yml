@@ -22,8 +22,8 @@ jobs:
         include:
           - { name: Windows,       os: windows-2022, preset: windows-msvc, triplet: x64-windows-static-md }
           - { name: Linux,         os: ubuntu-22.04, preset: linux,        triplet: x64-linux }
-          - { name: macOS arm64,   os: macos-14,     preset: macos-arm64,  triplet: arm64-osx }
-          - { name: macOS x86_64,  os: macos-14,     preset: macos-x64,    triplet: x64-osx }
+          - { name: macOS arm64,   os: macos-15,     preset: macos-arm64,  triplet: arm64-osx }
+          - { name: macOS x86_64,  os: macos-15,     preset: macos-x64,    triplet: x64-osx }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
