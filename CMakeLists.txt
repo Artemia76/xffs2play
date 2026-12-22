@@ -10,7 +10,7 @@
 cmake_minimum_required(VERSION 3.23)
 
 project(XFFS2Play
-        VERSION 2.1.0
+        VERSION 2.1.1
         DESCRIPTION "X-Plane plugin linking X-Plane to the FFS2Play multiplayer client"
         HOMEPAGE_URL "https://github.com/Artemia76/xffs2play"
         LANGUAGES CXX)
