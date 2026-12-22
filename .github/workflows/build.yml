@@ -22,8 +22,9 @@ jobs:
         include:
           - { name: Windows,       os: windows-2022, preset: windows-msvc, triplet: x64-windows-static-md }
           - { name: Linux,         os: ubuntu-22.04, preset: linux,        triplet: x64-linux }
-          - { name: macOS arm64,   os: macos-14,     preset: macos-arm64,  triplet: arm64-osx }
-          - { name: macOS x86_64,  os: macos-14,     preset: macos-x64,    triplet: x64-osx }
+          # both on Intel machines : the arm64 ones (macos-15) are often missing, jobs cancelled before they start
+          - { name: macOS arm64,   os: macos-15-intel, preset: macos-arm64,  triplet: arm64-osx }
+          - { name: macOS x86_64,  os: macos-15-intel, preset: macos-x64,    triplet: x64-osx }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +43,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/vcpkg_installed
-          key: vcpkg-${{ matrix.triplet }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+          key: vcpkg-${{ matrix.os }}-${{ matrix.triplet }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
 
       - name: Configure
         run: cmake --preset ${{ matrix.preset }}

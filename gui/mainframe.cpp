@@ -22,6 +22,7 @@
 
 #include "tools/log.h"
 #include "gui/mainframe.h"
+#include "tools/textwrap.h"
 #include "tools/version.h"
 
 namespace xffs2play
@@ -168,14 +169,30 @@ namespace xffs2play
         // rectangle that is our window's shape
         XPLMDrawTranslucentDarkBox(m_Left, m_Top, m_Right, m_Bottom);
 
-        // Finally we draw the text into the window, also using XPLMGraphics
-        // routines.  The NULL indicates no word wrapping.
-        XPLMDrawString(color, m_Left + 5, m_Top - 20,(char*)(std::string("Version=") + std::string(VER_PRODNAME_STR) + _("-") + std::string(VER_FILEVERSION_STR)).c_str(), NULL, xplmFont_Basic);
-        XPLMDrawString(color, m_Left + 5, m_Top - 40,(char*)(std::string("X=") + std::to_string(X)).c_str(), nullptr, xplmFont_Basic);
-        XPLMDrawString(color, m_Left + 5, m_Top - 60, (char*)(std::string("Y=") + std::to_string(Y)).c_str(), nullptr, xplmFont_Basic);
-        XPLMDrawString(color, m_Left + 5, m_Top - 80, (char*)(std::string("Z=") + std::to_string(Z)).c_str(), nullptr, xplmFont_Basic);
-        XPLMDrawString(color, m_Left + 5, m_Top - 100, (char*)(std::string("Mode=") + SimController::Instance()->GetMode()).c_str(), nullptr, xplmFont_Basic);
-        XPLMDrawString(color, m_Left + 5, m_Top - 120, (char*)(std::string("Log=") + m_LastMessage).c_str(), nullptr, xplmFont_Basic);
+        // Long texts (CSL paths in the log) continue on the next lines, inside the window
+        int charWidth = 0, charHeight = 0;
+        XPLMGetFontDimensions(xplmFont_Basic, &charWidth, &charHeight, nullptr);
+        if (charWidth <= 0) return;
+        const int columns = (m_Right - m_Left - 2 * MARGIN) / charWidth;
+        int y = m_Top - FIELD_HEIGHT;
+        const auto drawField = [&](const std::string& pText)
+        {
+            const int room = y - (m_Bottom + MARGIN);
+            if (columns <= 0 || room < 0) return;
+            for (const std::string& line : WrapText(pText, static_cast<std::size_t>(columns),
+                                                    static_cast<std::size_t>(room / LINE_HEIGHT + 1)))
+            {
+                XPLMDrawString(color, m_Left + MARGIN, y, const_cast<char*>(line.c_str()), nullptr, xplmFont_Basic);
+                y -= LINE_HEIGHT;
+            }
+            y -= FIELD_HEIGHT - LINE_HEIGHT;
+        };
+        drawField(_("Version=") + VER_PRODNAME_STR + _("-") + VER_FILEVERSION_STR);
+        drawField(_("X=") + std::to_string(X));
+        drawField(_("Y=") + std::to_string(Y));
+        drawField(_("Z=") + std::to_string(Z));
+        drawField(_("Mode=") + SimController::Instance()->GetMode());
+        drawField(_("Log=") + m_LastMessage);
     }
 
     ///
@@ -210,5 +227,7 @@ namespace xffs2play
     void MainFrame::OnLogMessage(const std::string& pMessage)
     {
         m_LastMessage = pMessage;
+        // Log lines end with a line feed, which is not to be drawn
+        while (!m_LastMessage.empty() && m_LastMessage.back() == '\n') m_LastMessage.pop_back();
     }
 }

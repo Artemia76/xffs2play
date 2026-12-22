@@ -10,12 +10,13 @@
 cmake_minimum_required(VERSION 3.23)
 
 project(XFFS2Play
-        VERSION 2.1.0
+        VERSION 2.1.1
         DESCRIPTION "X-Plane plugin linking X-Plane to the FFS2Play multiplayer client"
         HOMEPAGE_URL "https://github.com/Artemia76/xffs2play"
         LANGUAGES CXX)
 
 option(XFFS_DEBUG "Write verbose debug messages to X-Plane's Log.txt" OFF)
+option(XFFS_TESTS "Build the tests (run with ctest, X-Plane not needed)" OFF)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -80,6 +81,7 @@ add_library(XFFS2Play MODULE
     tools/simple_file_parser.cpp
     tools/simple_file_parser.h
     tools/geo.h
+    tools/textwrap.h
     "${PROJECT_BINARY_DIR}/gen/tools/version.h")
 
 target_include_directories(XFFS2Play PRIVATE
@@ -118,6 +120,37 @@ if(MSVC)
     target_compile_options(XFFS2Play PRIVATE /W4 /utf-8 /permissive- /Zc:__cplusplus)
 else()
     target_compile_options(XFFS2Play PRIVATE -Wall -Wextra)
+endif()
+
+################################################################################
+# Tests
+################################################################################
+
+if(XFFS_TESTS)
+    enable_testing()
+    add_executable(udpserver_shutdown
+        tests/udpserver_shutdown.cpp
+        net/udpserver.cpp
+        tools/log.cpp)
+    target_include_directories(udpserver_shutdown PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}"
+        "${PROJECT_BINARY_DIR}/gen"
+        ${XPlaneSDK_INCLUDE_DIRS})
+    target_link_libraries(udpserver_shutdown PRIVATE asio::asio Threads::Threads)
+    # XPLM: the test defines the XPLM functions itself instead of importing them
+    target_compile_definitions(udpserver_shutdown PRIVATE
+        $<TARGET_PROPERTY:XFFS2Play,COMPILE_DEFINITIONS> XPLM=1)
+    target_compile_options(udpserver_shutdown PRIVATE $<TARGET_PROPERTY:XFFS2Play,COMPILE_OPTIONS>)
+    if(WIN32)
+        target_link_libraries(udpserver_shutdown PRIVATE ws2_32 wsock32)
+    endif()
+    add_test(NAME udpserver_shutdown COMMAND udpserver_shutdown)
+    set_tests_properties(udpserver_shutdown PROPERTIES TIMEOUT 60)
+
+    add_executable(textwrap tests/textwrap.cpp)
+    target_include_directories(textwrap PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_options(textwrap PRIVATE $<TARGET_PROPERTY:XFFS2Play,COMPILE_OPTIONS>)
+    add_test(NAME textwrap COMMAND textwrap)
 endif()
 
 ################################################################################

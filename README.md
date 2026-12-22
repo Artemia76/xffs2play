@@ -14,6 +14,8 @@ XFFS2Play is the X-Plane 11 / 12 plugin of [FFS2Play](https://github.com/Artemia
 
 ## Installation
 
+Requires X-Plane 11.10 or later, or X-Plane 12. X-Plane 10 is not supported.
+
 1. Download `xffs2play.zip` from the [latest release](https://github.com/Artemia76/xffs2play/releases).
 2. Extract it into `X-Plane 12/Resources/plugins/` so that you get `Resources/plugins/xffs2play/64/win.xpl`
    (`lin.xpl`, `mac.xpl`) and `Resources/plugins/xffs2play/Resources/`.
@@ -48,6 +50,9 @@ Add `-DXFFS_DEBUG=ON` to write verbose messages to X-Plane's `Log.txt`.
 The release workflow (`.github/workflows/build.yml`) builds the three platforms and merges both macOS
 architectures into a universal `mac.xpl`.
 
+Tests (X-Plane not needed): configure with `-DXFFS_TESTS=ON`, build, then
+`ctest --test-dir build/windows-msvc -C Release --output-on-failure`.
+
 ## Protocol
 
 The local UDP protocol between FFS2Play and the plugin, and the shared protobuf messages
@@ -71,6 +76,8 @@ XFFS2Play est le plugin X-Plane 11 / 12 de [FFS2Play](https://github.com/Artemia
 - il affiche les messages du tchat FFS2Play au-dessus de la vue 3D.
 
 ## Installation
+
+Nécessite X-Plane 11.10 ou ultérieur, ou X-Plane 12. X-Plane 10 n'est pas pris en charge.
 
 1. Télécharger `xffs2play.zip` depuis la [dernière version](https://github.com/Artemia76/xffs2play/releases).
 2. Le décompresser dans `X-Plane 12/Resources/plugins/` pour obtenir `Resources/plugins/xffs2play/64/win.xpl`
