@@ -48,6 +48,9 @@ Add `-DXFFS_DEBUG=ON` to write verbose messages to X-Plane's `Log.txt`.
 The release workflow (`.github/workflows/build.yml`) builds the three platforms and merges both macOS
 architectures into a universal `mac.xpl`.
 
+Tests (X-Plane not needed): configure with `-DXFFS_TESTS=ON`, build, then
+`ctest --test-dir build/windows-msvc -C Release --output-on-failure`.
+
 ## Protocol
 
 The local UDP protocol between FFS2Play and the plugin, and the shared protobuf messages
