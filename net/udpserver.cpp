@@ -51,11 +51,14 @@ UDPServer::UDPServer(unsigned short pLocalPort, const std::string& pBindAddress)
 /// Stop the network thread before any member is destroyed.
 /// Pending sends (e.g. DISC) complete first: only the receive is cancelled,
 /// then io_context::run() returns once it runs out of work.
+/// The cancellation misses a receive that has just completed: m_Stopping keeps
+/// its handler from starting another one, which would block the join for ever.
 ///
 UDPServer::~UDPServer()
 {
     asio::post(m_IoContext, [this]()
     {
+        m_Stopping = true;
         std::error_code ec;
         m_Socket.cancel(ec);
     });
@@ -101,7 +104,7 @@ void UDPServer::StartReceive()
 ///
 void UDPServer::HandleReceive(const std::error_code& pError, std::size_t pBytesTransferred)
 {
-    if (pError == asio::error::operation_aborted) return;
+    if (m_Stopping || pError == asio::error::operation_aborted) return;
     if (!pError)
     {
         if (pBytesTransferred > 0)

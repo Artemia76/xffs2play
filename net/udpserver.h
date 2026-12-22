@@ -78,6 +78,7 @@ private:
     asio::executor_work_guard<asio::io_context::executor_type> m_WorkGuard;
     udp::socket                 m_Socket;
     udp::endpoint               m_RemoteEndpoint;
+    bool                        m_Stopping = false;  // network thread only
     std::array<char, 65536>     m_RecvBuffer;
     LockedQueue<ClientMessage>  m_IncomingMessages;
     std::mutex                  m_ClientsMutex;

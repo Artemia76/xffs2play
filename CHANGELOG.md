@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- X-Plane could freeze when quitting (or when the plugin was disabled) while FFS2Play was connected: a datagram
+  received at that very moment kept the network thread running for ever.
+
 ## 2.1.0 — unreleased
 
 Modernisation after a full code audit, and move from Bitbucket to GitHub.
