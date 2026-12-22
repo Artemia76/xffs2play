@@ -45,6 +45,10 @@ static  bool                Exists();
         void                OnLogMessage(const std::string& pMessage);
 
     private:
+        // Text layout, in boxels
+static  constexpr int       MARGIN = 5;
+static  constexpr int       LINE_HEIGHT = 15;   // between the lines of one field
+static  constexpr int       FIELD_HEIGHT = 20;  // between two fields
 
 static  MainFrame*          m_ptMainFrame;
 
