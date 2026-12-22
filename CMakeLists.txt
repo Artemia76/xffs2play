@@ -81,6 +81,7 @@ add_library(XFFS2Play MODULE
     tools/simple_file_parser.cpp
     tools/simple_file_parser.h
     tools/geo.h
+    tools/textwrap.h
     "${PROJECT_BINARY_DIR}/gen/tools/version.h")
 
 target_include_directories(XFFS2Play PRIVATE
@@ -145,6 +146,11 @@ if(XFFS_TESTS)
     endif()
     add_test(NAME udpserver_shutdown COMMAND udpserver_shutdown)
     set_tests_properties(udpserver_shutdown PROPERTIES TIMEOUT 60)
+
+    add_executable(textwrap tests/textwrap.cpp)
+    target_include_directories(textwrap PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_options(textwrap PRIVATE $<TARGET_PROPERTY:XFFS2Play,COMPILE_OPTIONS>)
+    add_test(NAME textwrap COMMAND textwrap)
 endif()
 
 ################################################################################

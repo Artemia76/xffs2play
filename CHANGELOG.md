@@ -5,6 +5,7 @@
 ### Fixed
 - X-Plane could freeze when quitting (or when the plugin was disabled) while FFS2Play was connected: a datagram
   received at that very moment kept the network thread running for ever.
+- Debug window: long texts (CSL paths) ran over the simulator; they now continue on the next lines.
 
 ## 2.1.0 — unreleased
 
