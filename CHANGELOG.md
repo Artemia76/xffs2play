@@ -1,6 +1,6 @@
 # Changelog
 
-## Next version
+## 2.1.2 — 2026-12-23
 
 ### Changed
 - The aircraft of the other pilots follow their turns and climbs more closely, and no longer change speed at each
