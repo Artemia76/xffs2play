@@ -31,16 +31,6 @@ namespace xffs2play
     XPLMDataRef CAircraft::s_UserLongitude = nullptr;
 
     ///
-    /// Wrap an angle difference into [-180, 180[
-    ///
-    static double WrapDelta(double pAngle)
-    {
-        if (pAngle < -180) pAngle += 360;
-        if (pAngle >= 180) pAngle -= 360;
-        return pAngle;
-    }
-
-    ///
     /// Create the XPMP2 aircraft; it stays hidden until the first position arrives
     ///
     CAircraft::CAircraft(uint32_t pObjectID, const std::string& pCallSign, const AIResol& pAircraft) :
@@ -49,8 +39,6 @@ namespace xffs2play
         m_CallSign(pCallSign),
         m_CGHeight(pAircraft.cgheight()),
         m_Log(CLogger::Instance()),
-        m_LastData(Now()),
-        m_LastRender(Now()),
         m_GearAnim(milliseconds(5000)),
         m_FlapsAnim(milliseconds(5000)),
         m_SpoilersAnim(milliseconds(5000))
@@ -62,6 +50,7 @@ namespace xffs2play
         }
         m_TerrRef = XPLMCreateProbe(xplm_ProbeY);
         m_TerrData.structSize = sizeof(XPLMProbeInfo_t);
+        m_Trajectory.setClockOffset(timespan(0));
 
         // Throws std::runtime_error if no CSL model at all is available
         Create(pAircraft.model(), pAircraft.airline(), "", 0, "", nullptr, pCallSign);
@@ -97,20 +86,39 @@ namespace xffs2play
     ///
     /// Called by XPMP2 on every flight loop: move the aircraft and update its configuration
     ///
-    void CAircraft::UpdatePosition(float pElapsedSinceLastCall, int /*pFlCounter*/)
+    void CAircraft::UpdatePosition(float /*pElapsedSinceLastCall*/, int /*pFlCounter*/)
     {
-        m_LastRender = Now();
-        if (m_Spawned < 1) return;
+        if (!m_Spawned) return;
+
+        // No model could be loaded at all: XPMP2 would crash when drawing the aircraft
+        if (GetModel() == nullptr)
+        {
+            if (IsVisible())
+            {
+                m_Log->Log(_("Aircraft ") + m_CallSign + _(" hidden: no CSL model could be loaded"), LEVEL_ERROR);
+                SetVisible(false);
+                bClampToGround = false;
+            }
+            return;
+        }
 
         // Discrete states are taken as received
         m_AIData.CopyConfigurationFrom(m_Data);
-        Interpolate(pElapsedSinceLastCall);
+        const TrajectoryPoint& point = m_Trajectory.advance(steady_clock::now());
+        m_AIData.Altitude = point.Altitude;
+        m_AIData.Latitude = point.Latitude;
+        m_AIData.Longitude = point.Longitude;
+        m_AIData.Heading = point.Heading;
+        m_AIData.Pitch = point.Pitch;
+        m_AIData.Bank = point.Bank;
 
         double altitude = m_AIData.Altitude;
         if (m_Data.OnGround && !DisableAltCorrection)
         {
             altitude = GroundCorrectedAltitude();
             m_AIData.Altitude = altitude;
+            // After the take-off, the altitude of the peer is reached progressively
+            m_Trajectory.setAltitude(altitude);
         }
         SetLocation(m_AIData.Latitude, m_AIData.Longitude, altitude);
         SetOnGrnd(m_Data.OnGround);
@@ -147,28 +155,6 @@ namespace xffs2play
     }
 
     ///
-    /// Move the rendered position toward the extrapolated target.
-    /// Without recent data the aircraft is frozen rather than extrapolated forever.
-    ///
-    void CAircraft::Interpolate(float pElapsedSinceLastCall)
-    {
-        if (m_Spawned < 2 || pElapsedSinceLastCall <= 0) return;
-        if (Now() - m_LastData > STALE_DATA_TIMEOUT) return;
-        const auto span = duration_cast<milliseconds>(m_FuturData.TimeStamp - m_ActualPos.TimeStamp).count();
-        if (span <= 0) return;
-
-        const double coef = (pElapsedSinceLastCall * 1000.0) / static_cast<double>(span);
-        m_AIData.Altitude += m_DeltaAltitude * coef;
-        m_AIData.Latitude += m_DeltaLatitude * coef;
-        m_AIData.Longitude += m_DeltaLongitude * coef;
-        m_AIData.Heading += m_DeltaHeading * coef;
-        if (m_AIData.Heading < 0) m_AIData.Heading += 360;
-        if (m_AIData.Heading >= 360) m_AIData.Heading -= 360;
-        m_AIData.Pitch = WrapDelta(m_AIData.Pitch + m_DeltaPitch * coef);
-        m_AIData.Bank = WrapDelta(m_AIData.Bank + m_DeltaBank * coef);
-    }
-
-    ///
     /// Altitude [ft] of the aircraft resting on the terrain below it
     ///
     double CAircraft::GroundCorrectedAltitude()
@@ -193,56 +179,37 @@ namespace xffs2play
     }
 
     ///
-    /// Network update: store the new state and compute the extrapolation target
+    /// Network update: store the new state and predict the trajectory from it.
+    /// The times are at the local clock: FFS2Play has already corrected them.
     ///
     void CAircraft::FromAirData(const AirData& pAirData)
     {
-        m_OldData = m_Data;
-        m_Data.FromAirData(pAirData);
-        m_LastData = Now();
-        m_RemoteRefreshRate = m_Data.TimeStamp - m_OldData.TimeStamp;
+        CAircraftState state;
+        state.FromAirData(pAirData);
+        TrajectoryPoint point;
+        point.Altitude = state.Altitude;
+        point.Latitude = state.Latitude;
+        point.Longitude = state.Longitude;
+        point.Heading = state.Heading;
+        point.Pitch = state.Pitch;
+        point.Bank = state.Bank;
+        point.GroundSpeed = pAirData.gndspeed();
+        point.VerticalSpeed = state.Vario;
+
+        const steady_clock::time_point now = steady_clock::now();
+        const CTrajectory::Result result = m_Trajectory.addPoint(state.TimeStamp, point, now);
+        if (result == CTrajectory::Result::LATE) return;
+        // Clock of this computer set back: FFS2Play and the plugin still share it
+        if (result == CTrajectory::Result::RESTARTED) m_Trajectory.setClockOffset(timespan(0));
+        m_Data = state;
         // First position: show the aircraft where it is
-        if (m_Spawned == 0)
+        if (!m_Spawned)
         {
             m_AIData = m_Data;
-            m_LastRender = Now();
-            m_Spawned = 1;
+            m_Trajectory.start(point, now);
+            m_Spawned = true;
             SetVisible(true);
-            return;
         }
-        m_PredictiveTime = m_RemoteRefreshRate * 3;
-        if (m_RemoteRefreshRate.count() > 0)
-        {
-            // Current extrapolated position
-            m_ActualPos.TimeStamp = m_LastRender;
-            m_ActualPos.Altitude = m_AIData.Altitude;
-            m_ActualPos.Latitude = m_AIData.Latitude;
-            m_ActualPos.Longitude = m_AIData.Longitude;
-            m_ActualPos.Heading = m_AIData.Heading;
-            m_ActualPos.Bank = m_AIData.Bank;
-            m_ActualPos.Pitch = m_AIData.Pitch;
-
-            // Target: received position extrapolated to now + predictive time
-            m_FuturData.TimeStamp = m_LastRender + m_PredictiveTime;
-            const double coef = static_cast<double>((m_FuturData.TimeStamp - m_Data.TimeStamp).count())
-                              / static_cast<double>(m_RemoteRefreshRate.count());
-            m_FuturData.Altitude = m_Data.Altitude + (m_Data.Altitude - m_OldData.Altitude) * coef;
-            m_FuturData.Longitude = m_Data.Longitude + (m_Data.Longitude - m_OldData.Longitude) * coef;
-            m_FuturData.Latitude = m_Data.Latitude + (m_Data.Latitude - m_OldData.Latitude) * coef;
-            m_FuturData.Heading = m_Data.Heading + WrapDelta(m_Data.Heading - m_OldData.Heading) * coef;
-            if (m_FuturData.Heading < 0) m_FuturData.Heading += 360;
-            if (m_FuturData.Heading >= 360) m_FuturData.Heading -= 360;
-            m_FuturData.Pitch = WrapDelta(m_Data.Pitch + WrapDelta(m_Data.Pitch - m_OldData.Pitch) * coef);
-            m_FuturData.Bank = WrapDelta(m_Data.Bank + WrapDelta(m_Data.Bank - m_OldData.Bank) * coef);
-
-            // Corrections applied progressively by Interpolate()
-            m_DeltaAltitude = m_FuturData.Altitude - m_ActualPos.Altitude;
-            m_DeltaLatitude = m_FuturData.Latitude - m_ActualPos.Latitude;
-            m_DeltaLongitude = m_FuturData.Longitude - m_ActualPos.Longitude;
-            m_DeltaHeading = WrapDelta(m_FuturData.Heading - m_ActualPos.Heading);
-            m_DeltaPitch = WrapDelta(m_FuturData.Pitch - m_ActualPos.Pitch);
-            m_DeltaBank = WrapDelta(m_FuturData.Bank - m_ActualPos.Bank);
-            m_Spawned = 2;
-        }
+        m_Trajectory.retarget(Now(), now);
     }
 }

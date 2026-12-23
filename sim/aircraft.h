@@ -32,6 +32,7 @@
 
 #include "proto/aircraftstate.pb.h"
 #include "sim/aircraftstate.h"
+#include "sim/trajectory.h"
 #include "tools/color.h"
 #include "tools/datetime.h"
 #include "tools/log.h"
@@ -41,8 +42,8 @@ namespace xffs2play
 {
     ///
     /// Remote aircraft of a FFS2Play peer, rendered by XPMP2.
-    /// Network updates (FromAirData) feed an interpolation that XPMP2
-    /// applies on every flight loop (UpdatePosition).
+    /// Network updates (FromAirData) feed the predicted trajectory that XPMP2
+    /// displays on every flight loop (UpdatePosition).
     ///
     class CAircraft : public XPMP2::Aircraft
     {
@@ -61,10 +62,6 @@ namespace xffs2play
         void            UpdatePosition(float pElapsedSinceLastCall, int pFlCounter) override;
 
     private:
-        /// Without data for this long, the aircraft is frozen instead of extrapolated
-        static constexpr milliseconds STALE_DATA_TIMEOUT{5000};
-
-        void            Interpolate(float pElapsedSinceLastCall);
         double          GroundCorrectedAltitude();
         void            UpdateLabel();
 
@@ -72,17 +69,9 @@ namespace xffs2play
         std::string     m_CallSign;
         double          m_CGHeight;
         CLogger*        m_Log;
-        int             m_Spawned = 0;
-        timespan        m_PredictiveTime{0};
-        timespan        m_RemoteRefreshRate{0};
-        datetime        m_LastData;
-        datetime        m_LastRender;
-        double          m_DeltaAltitude = 0;
-        double          m_DeltaLongitude = 0;
-        double          m_DeltaLatitude = 0;
-        double          m_DeltaHeading = 0;
-        double          m_DeltaPitch = 0;
-        double          m_DeltaBank = 0;
+        /// First position received
+        bool            m_Spawned = false;
+        CTrajectory     m_Trajectory;
         double          m_Distance = 0;
         Ramp            m_GearAnim;
         Ramp            m_FlapsAnim;
@@ -90,9 +79,6 @@ namespace xffs2play
         XPLMProbeRef    m_TerrRef;
         XPLMProbeInfo_t m_TerrData;
 
-        CAircraftState  m_ActualPos;
-        CAircraftState  m_FuturData;
-        CAircraftState  m_OldData;
         CAircraftState  m_Data;
         CAircraftState  m_AIData;
 

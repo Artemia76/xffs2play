@@ -67,6 +67,8 @@ add_library(XFFS2Play MODULE
     sim/aircraftstate.h
     sim/simcontroller.cpp
     sim/simcontroller.h
+    sim/trajectory.cpp
+    sim/trajectory.h
     sim/useraircraft.cpp
     sim/useraircraft.h
     tools/color.cpp
@@ -76,6 +78,7 @@ add_library(XFFS2Play MODULE
     tools/hexa.h
     tools/log.cpp
     tools/log.h
+    tools/nativepath.h
     tools/ramp.cpp
     tools/ramp.h
     tools/simple_file_parser.cpp
@@ -151,6 +154,16 @@ if(XFFS_TESTS)
     target_include_directories(textwrap PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_compile_options(textwrap PRIVATE $<TARGET_PROPERTY:XFFS2Play,COMPILE_OPTIONS>)
     add_test(NAME textwrap COMMAND textwrap)
+
+    add_executable(nativepath tests/nativepath.cpp)
+    target_include_directories(nativepath PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_options(nativepath PRIVATE $<TARGET_PROPERTY:XFFS2Play,COMPILE_OPTIONS>)
+    add_test(NAME nativepath COMMAND nativepath)
+
+    add_executable(trajectory tests/trajectory.cpp sim/trajectory.cpp)
+    target_include_directories(trajectory PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_options(trajectory PRIVATE $<TARGET_PROPERTY:XFFS2Play,COMPILE_OPTIONS>)
+    add_test(NAME trajectory COMMAND trajectory)
 endif()
 
 ################################################################################
