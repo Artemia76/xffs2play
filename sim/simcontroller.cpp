@@ -32,6 +32,7 @@
 #include "net/framereader.h"
 #include "net/proto.h"
 #include "tools/hexa.h"
+#include "tools/nativepath.h"
 #include "tools/version.h"
 
 namespace xffs2play
@@ -178,12 +179,13 @@ namespace xffs2play
     ///
     void SimController::LoadCSLPackage(const std::string& pPath)
     {
-        if (!m_CSLPackagePathArr.insert(pPath).second) return;
-        const char* cszResult = XPMPLoadCSLPackage(pPath.c_str());
+        const std::string Path = NativePath(pPath);
+        if (!m_CSLPackagePathArr.insert(Path).second) return;
+        const char* cszResult = XPMPLoadCSLPackage(Path.c_str());
         if (cszResult[0])
-            m_Log->Log(_("CSL package ") + pPath + _(" not loaded: ") + cszResult, LEVEL_ERROR);
+            m_Log->Log(_("CSL package ") + Path + _(" not loaded: ") + cszResult, LEVEL_ERROR);
         else
-            m_Log->Log(_("CSL package loaded: ") + pPath, LEVEL_INFO);
+            m_Log->Log(_("CSL package loaded: ") + Path, LEVEL_INFO);
         m_NoCSLReported = false;
     }
 

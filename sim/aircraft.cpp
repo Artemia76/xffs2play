@@ -90,6 +90,18 @@ namespace xffs2play
     {
         if (!m_Spawned) return;
 
+        // No model could be loaded at all: XPMP2 would crash when drawing the aircraft
+        if (GetModel() == nullptr)
+        {
+            if (IsVisible())
+            {
+                m_Log->Log(_("Aircraft ") + m_CallSign + _(" hidden: no CSL model could be loaded"), LEVEL_ERROR);
+                SetVisible(false);
+                bClampToGround = false;
+            }
+            return;
+        }
+
         // Discrete states are taken as received
         m_AIData.CopyConfigurationFrom(m_Data);
         const TrajectoryPoint& point = m_Trajectory.advance(steady_clock::now());
