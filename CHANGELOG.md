@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.2 — 2026-12-23
+
+### Changed
+- The aircraft of the other pilots follow their turns and climbs more closely, and no longer change speed at each
+  datagram: same prediction as FFS2Play for the other simulators. Without data, they fly straight on after 1.5 s, then
+  slow down and stop after 5 s.
+
+### Fixed
+- Windows: no CSL model of the folders given by FFS2Play could be loaded (X-Plane did not understand `D:/...`). The
+  aircraft were not displayed, then X-Plane crashed once every model had been tried.
+- An aircraft is hidden, instead of crashing X-Plane, when no CSL model at all can be loaded.
+
 ## 2.1.1 — 2026-12-22
 
 ### Fixed
