@@ -1,5 +1,12 @@
 # Changelog
 
+## Next version
+
+### Changed
+- The aircraft of the other pilots follow their turns and climbs more closely, and no longer change speed at each
+  datagram: same prediction as FFS2Play for the other simulators. Without data, they fly straight on after 1.5 s, then
+  slow down and stop after 5 s.
+
 ## 2.1.1 — 2026-12-22
 
 ### Fixed
