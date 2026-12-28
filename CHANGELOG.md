@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.3 — 2026-12-28
+
+### Fixed
+- Aircraft without any description in their `.acf` file (Robinson R22, RV-10, F-4, Aerolite 103): the title and the
+  category were not sent when such an aircraft was the first one loaded, and the other pilots could not map it.
+
 ## 2.1.2 — 2026-12-23
 
 ### Changed
