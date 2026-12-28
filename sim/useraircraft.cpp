@@ -12,7 +12,6 @@ namespace xffs2play
         m_Log = CLogger::Instance();
         GroundSpeed = 0;
         TASSpeed = 0;
-        m_XPDescription = XPLMFindDataRef("sim/aircraft/view/acf_descrip");
         m_XPModel = XPLMFindDataRef("sim/aircraft/view/acf_ICAO");
         m_XPType = XPLMFindDataRef("sim/aircraft/view/acf_author");
         m_XPAltitude = XPLMFindDataRef("sim/flightmodel/position/elevation");
@@ -91,12 +90,14 @@ namespace xffs2play
     void CUserAircraft::Update()
     {
         TimeStamp = Now();
-        std::string Description = ReadString(m_XPDescription, 260);
-        // If Descirption change
-        if (m_Description.compare(Description) != 0)
+        // Another aircraft is known by its file: some have no description at all (Robinson R22, RV-10...)
+        // XPLMGetNthAircraftModel requires 256 and 512 bytes
+        char FileName[256] = "", AircraftPath[512] = "";
+        XPLMGetNthAircraftModel(0, FileName, AircraftPath);
+        if (m_AircraftPath != AircraftPath)
         {
             ReadDataFromACF();
-            m_Description = Description;
+            m_AircraftPath = AircraftPath;
         }
         Model = ReadString(m_XPModel, 40);
         Type = ReadString(m_XPType, 500);

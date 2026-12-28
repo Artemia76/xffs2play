@@ -55,7 +55,6 @@ static  std::string     ReadString(XPLMDataRef pDataRef, int pMaxLength);
         CLogger*        m_Log;
 
         //Xplane Data Reference
-        XPLMDataRef     m_XPDescription;
         XPLMDataRef     m_XPModel;
         XPLMDataRef     m_XPType;
         XPLMDataRef     m_XPCategory;
@@ -95,6 +94,6 @@ static  std::string     ReadString(XPLMDataRef pDataRef, int pMaxLength);
         XPLMDataRef     m_XPSquawkMode;
 
         //Internal Variable
-        std::string     m_Description;
+        std::string     m_AircraftPath;     ///< .acf file already read
     };
 }
